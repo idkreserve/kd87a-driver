@@ -6,6 +6,14 @@
 
 #define KD_HID_REPORT_SIZE 64
 
+/* values observed on device, meaning unknown */
+#define KD_TRUE 0x01
+#define KD_HID_PACK_ID 0x01
+#define KD_HID_ATOMIC_MODE 0x07
+#define KD_HID_RGB_MODE 0x09
+#define KD_HID_KEYCOLOR_MODE 0x36
+#define KD_HID_KEYCOLOR_TERMINATE_MODE 0x12
+
 #define KD_BR_0 0x00
 #define KD_BR_1 0x01
 #define KD_BR_2 0x02
@@ -43,6 +51,8 @@
 #define KD_DIRECTION_RIGHT_ALT 0x06
 #define KD_DIRECTION_LEFT_ALT 0x07
 
+typedef int kd_handle_t;
+
 typedef enum {
   KEY_ESC,
   KEY_F1,
@@ -57,9 +67,6 @@ typedef enum {
   KEY_F10,
   KEY_F11,
   KEY_F12,
-  KEY_PRINTSCR,
-  KEY_SCROLLLOCK,
-  KEY_PAUSE,
 
   KEY_GRAVE,
   KEY_1,
@@ -119,14 +126,17 @@ typedef enum {
   KEY_RSHIFT,
 
   KEY_LCTRL,
-  KEY_LSUPER,
+  KEY_SUPER,
   KEY_LALT,
   KEY_SPACE,
   KEY_RALT,
-  KEY_RSUPER,
+  KEY_FN,
   KEY_MENU,
   KEY_RCTRL,
 
+  KEY_PRINTSCR,
+  KEY_SCROLLLOCK,
+  KEY_PAUSE,
   KEY_INSERT,
   KEY_DELETE,
   KEY_HOME,
@@ -159,23 +169,24 @@ typedef struct {
   uint8_t pad1[3];
   uint8_t direction;
   uint8_t allrgb;
-  uint8_t pad2[47];
+  uint8_t rest[47];
 } kd_dev_t;
 
 _Static_assert(sizeof(kd_dev_t) == KD_HID_REPORT_SIZE,
                "kd_dev_t must be 64 bytes");
 
+kd_handle_t kd_open(char *hidraw);
+void kd_close(kd_handle_t fd);
 void kd_init(kd_dev_t *kb);
-int kd_write_color(int fd, kd_dev_t *kb, uint8_t r, uint8_t g, uint8_t b);
-int kd_write_allrgb(int fd, kd_dev_t *kb);
-int kd_write_brightness(int fd, kd_dev_t *kb, uint8_t br);
-int kd_write_mode(int fd, kd_dev_t *kb, uint8_t mode);
-int kd_write_speed(int fd, kd_dev_t *kb, uint8_t speed);
-int kd_write_direction(int fd, kd_dev_t *kb, uint8_t d);
+int kd_write_color(kd_handle_t fd, kd_dev_t *kb, uint8_t r, uint8_t g,
+                   uint8_t b);
+int kd_write_allrgb(kd_handle_t fd, kd_dev_t *kb);
+int kd_write_brightness(kd_handle_t fd, kd_dev_t *kb, uint8_t br);
+int kd_write_mode(kd_handle_t fd, kd_dev_t *kb, uint8_t mode);
+int kd_write_speed(kd_handle_t fd, kd_dev_t *kb, uint8_t speed);
+int kd_write_direction(kd_handle_t fd, kd_dev_t *kb, uint8_t d);
 
-// int kd_write_keycolor(int fd, kd_key_t *key, uint8_t nkey, kd_rgb_t *rgb,
-// uint8_t nrgb);
-int kd_write_keycolor(int fd, const kd_rgb_t *keytab, size_t tabsize,
+int kd_write_keycolor(kd_handle_t fd, const kd_rgb_t *keytab, size_t tabsize,
                       uint8_t brightness);
 
 void kd_set_color(kd_dev_t *kb, uint8_t r, uint8_t g, uint8_t b);
@@ -185,6 +196,6 @@ void kd_set_mode(kd_dev_t *kb, uint8_t mode);
 void kd_set_speed(kd_dev_t *kb, uint8_t speed);
 void kd_set_direction(kd_dev_t *kb, uint8_t d);
 
-int kd_write(int fd, const kd_dev_t *kb);
+int kd_write(kd_handle_t fd, const kd_dev_t *kb);
 
-#endif // KD_DRIVER_PROTO_DRIVER_H
+#endif
