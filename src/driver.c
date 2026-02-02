@@ -11,6 +11,7 @@
  */
 
 #include "driver.h"
+#include "transport.h"
 #include <fcntl.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -56,8 +57,7 @@ typedef struct {
 _Static_assert(sizeof(kd_key_addr_t) == KD_HID_KEYCODE_REPORT_SIZE,
                "kd_key_addr_t must be 91 bytes");
 
-static int kd_write_keypack(kd_handle_t fd, const kd_key_addr_t *addr);
-static int kd_send_terminate(kd_handle_t fd);
+static int kd_send_terminate(kd_transport_t *tr);
 
 static const size_t key_offset[] = {
     [KEY_ESC] = offsetof(kd_key_addr_t, key_1),
@@ -183,15 +183,11 @@ static const uint8_t packid[] = {
 };
 #define getpackid(n) (packid[n] - 1) /* interface */
 
-int kd_write(kd_handle_t fd, const kd_dev_t *kb) {
-  ssize_t ret = write(fd, (void *)kb, KD_HID_REPORT_SIZE);
-  return ret < 0 || ret != KD_HID_REPORT_SIZE;
+int kd_write(kd_transport_t *tr, void *buf, size_t size) {
+  long n = tr->write(tr->ctx, buf, size);
+  return n < 0 || n != size;
 }
 
-static int kd_write_keypack(kd_handle_t fd, const kd_key_addr_t *addr) {
-  ssize_t ret = write(fd, (void *)addr, KD_HID_KEYCODE_REPORT_SIZE);
-  return ret < 0 || ret != KD_HID_KEYCODE_REPORT_SIZE;
-}
 kd_handle_t kd_open(char *hidraw) { return open(hidraw, O_WRONLY); }
 void kd_close(kd_handle_t fd) { close(fd); }
 
@@ -212,49 +208,49 @@ void kd_set_color(kd_dev_t *kb, uint8_t r, uint8_t g, uint8_t b) {
   kb->b = b;
 }
 
-int kd_write_color(kd_handle_t fd, kd_dev_t *kb, uint8_t r, uint8_t g,
+int kd_write_color(kd_transport_t *tr, kd_dev_t *kb, uint8_t r, uint8_t g,
                    uint8_t b) {
   kd_set_color(kb, r, g, b);
-  return kd_write(fd, kb);
+  return kd_write(tr, kb, sizeof *kb);
 }
 
 void kd_set_allrgb(kd_dev_t *kb) { kb->allrgb = KD_TRUE; }
 
-int kd_write_allrgb(kd_handle_t fd, kd_dev_t *kb) {
+int kd_write_allrgb(kd_transport_t *tr, kd_dev_t *kb) {
   kd_set_allrgb(kb);
-  return kd_write(fd, kb);
+  return kd_write(tr, kb, sizeof *kb);
 }
 
 void kd_set_brightness(kd_dev_t *kb, uint8_t br) { kb->brightness = br; }
 
-int kd_write_brightness(kd_handle_t fd, kd_dev_t *kb, uint8_t br) {
+int kd_write_brightness(kd_transport_t *tr, kd_dev_t *kb, uint8_t br) {
   kd_set_brightness(kb, br);
-  return kd_write(fd, kb);
+  return kd_write(tr, kb, sizeof *kb);
 }
 
 void kd_set_mode(kd_dev_t *kb, uint8_t mode) { kb->mode = mode; }
 
-int kd_write_mode(kd_handle_t fd, kd_dev_t *kb, uint8_t mode) {
+int kd_write_mode(kd_transport_t *tr, kd_dev_t *kb, uint8_t mode) {
   kd_set_mode(kb, mode);
-  return kd_write(fd, kb);
+  return kd_write(tr, kb, sizeof *kb);
 }
 
 void kd_set_speed(kd_dev_t *kb, uint8_t speed) { kb->speed = speed; }
 
-int kd_write_speed(kd_handle_t fd, kd_dev_t *kb, uint8_t speed) {
+int kd_write_speed(kd_transport_t *tr, kd_dev_t *kb, uint8_t speed) {
   kd_set_speed(kb, speed);
-  return kd_write(fd, kb);
+  return kd_write(tr, kb, sizeof *kb);
 }
 
 void kd_set_direction(kd_dev_t *kb, uint8_t d) { kb->direction = d; }
 
-int kd_write_direction(kd_handle_t fd, kd_dev_t *kb, uint8_t d) {
+int kd_write_direction(kd_transport_t *tr, kd_dev_t *kb, uint8_t d) {
   kd_set_direction(kb, d);
-  return kd_write(fd, kb);
+  return kd_write(tr, kb, sizeof *kb);
 }
 
-int kd_write_keycolor(kd_handle_t fd, const kd_rgb_t *keytab, size_t tabsize,
-                      uint8_t brightness) {
+int kd_write_keycolor(kd_transport_t *tr, const kd_rgb_t *keytab,
+                      size_t tabsize, uint8_t brightness) {
   kd_dev_t kb;
   kd_key_addr_t keyaddr;
   kd_rgb_t *rgb;
@@ -282,18 +278,18 @@ int kd_write_keycolor(kd_handle_t fd, const kd_rgb_t *keytab, size_t tabsize,
         rgb->b = keytab[j].b;
       }
     }
-    if (kd_write_keypack(fd, &keyaddr) != 0) {
-      return kd_send_terminate(fd);
+    if (kd_write(tr, &keyaddr, sizeof keyaddr) != 0) {
+      return kd_send_terminate(tr);
     }
   }
-  return kd_write(fd, &kb);
+  return kd_write(tr, &kb, sizeof kb);
 }
 
-static int kd_send_terminate(kd_handle_t fd) {
+static int kd_send_terminate(kd_transport_t *tr) {
   kd_key_addr_t keyaddr = {
       .id = KD_HID_PACK_ID,
       .code1 = KD_HID_RGB_MODE,
       .code3 = KD_HID_KEYCOLOR_TERMINATE_MODE,
   };
-  return kd_write_keypack(fd, &keyaddr);
+  return kd_write(tr, &keyaddr, sizeof keyaddr);
 }

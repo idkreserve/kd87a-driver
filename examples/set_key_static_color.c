@@ -11,9 +11,11 @@
  */
 
 #include "driver.h"
+#include "transport/std/std.h"
 #include <stdio.h>
 
 int main(void) {
+  kd_transport_t tr;
   kd_handle_t fd;
   kd_dev_t kd87a;
 
@@ -21,6 +23,8 @@ int main(void) {
     perror("kd_open");
     return 1;
   }
+  tr.write = kd_tr_write_std;
+  tr.ctx = &fd;
   kd_init(&kd87a);
 
   static const kd_rgb_t keytab[] = {
@@ -30,7 +34,7 @@ int main(void) {
       [KEY_ENTER] = {.r = 227, .g = 133, .b = 25},
   };
 
-  kd_write_keycolor(fd, keytab, sizeof keytab / sizeof *keytab, KD_BR_4);
+  kd_write_keycolor(&tr, keytab, sizeof keytab / sizeof *keytab, KD_BR_4);
   kd_close(fd);
 
   return 0;

@@ -1,6 +1,7 @@
 set(EXAMPLES
     set_key_static_color
     set_static_color
+    mockdev
 )
 
 foreach(example ${EXAMPLES})
