@@ -10,9 +10,10 @@
  * (at your option) any later version.
  */
 
-#ifndef KD_DRIVER_PROTO_DRIVER_H
-#define KD_DRIVER_PROTO_DRIVER_H
+#ifndef KD_DRIVER_DRIVER_H
+#define KD_DRIVER_DRIVER_H
 
+#include "transport.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -190,16 +191,16 @@ _Static_assert(sizeof(kd_dev_t) == KD_HID_REPORT_SIZE,
 kd_handle_t kd_open(char *hidraw);
 void kd_close(kd_handle_t fd);
 void kd_init(kd_dev_t *kb);
-int kd_write_color(kd_handle_t fd, kd_dev_t *kb, uint8_t r, uint8_t g,
+int kd_write_color(kd_transport_t *tr, kd_dev_t *kb, uint8_t r, uint8_t g,
                    uint8_t b);
-int kd_write_allrgb(kd_handle_t fd, kd_dev_t *kb);
-int kd_write_brightness(kd_handle_t fd, kd_dev_t *kb, uint8_t br);
-int kd_write_mode(kd_handle_t fd, kd_dev_t *kb, uint8_t mode);
-int kd_write_speed(kd_handle_t fd, kd_dev_t *kb, uint8_t speed);
-int kd_write_direction(kd_handle_t fd, kd_dev_t *kb, uint8_t d);
+int kd_write_allrgb(kd_transport_t *tr, kd_dev_t *kb);
+int kd_write_brightness(kd_transport_t *tr, kd_dev_t *kb, uint8_t br);
+int kd_write_mode(kd_transport_t *tr, kd_dev_t *kb, uint8_t mode);
+int kd_write_speed(kd_transport_t *tr, kd_dev_t *kb, uint8_t speed);
+int kd_write_direction(kd_transport_t *tr, kd_dev_t *kb, uint8_t d);
 
-int kd_write_keycolor(kd_handle_t fd, const kd_rgb_t *keytab, size_t tabsize,
-                      uint8_t brightness);
+int kd_write_keycolor(kd_transport_t *tr, const kd_rgb_t *keytab,
+                      size_t tabsize, uint8_t brightness);
 
 void kd_set_color(kd_dev_t *kb, uint8_t r, uint8_t g, uint8_t b);
 void kd_set_allrgb(kd_dev_t *kb);
@@ -208,6 +209,6 @@ void kd_set_mode(kd_dev_t *kb, uint8_t mode);
 void kd_set_speed(kd_dev_t *kb, uint8_t speed);
 void kd_set_direction(kd_dev_t *kb, uint8_t d);
 
-int kd_write(kd_handle_t fd, const kd_dev_t *kb);
+int kd_write(kd_transport_t *tf, void *buf, size_t size);
 
 #endif
